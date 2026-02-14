@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة EDU-PRO Premium</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --primary: #8b5cf6; /* البنفسجي المختار */
+            --secondary: #10b981; /* الأخضر لزر الحضور */
+            --border: #e2e8f0;
+        }
+
+        body { 
+            margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; 
+            background: var(--bg); color: var(--text-main); height: 100vh; overflow: hidden; 
+        }
+
+        .page { display: none; height: calc(100vh - 80px); padding: 15px; overflow-y: auto; box-sizing: border-box; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card { 
+            background: var(--card); border-radius: 15px; padding: 15px; 
+            margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid var(--border); 
+        }
+
+        .video-box { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; margin: 10px 0; }
+        
+        input, textarea { 
+            width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; 
+            border: 1px solid var(--border); background: #fff; box-sizing: border-box; 
+        }
+
+        button { 
+            cursor: pointer; border: none; border-radius: 10px; padding: 12px; 
+            background: var(--primary); color: white; font-weight: bold; width: 100%; transition: 0.3s;
+        }
+        button:hover { filter: brightness(1.1); }
+
+        /* نظام الدردشة */
+        .chat-box { height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #f1f5f9; border-radius: 10px; margin-bottom: 10px; }
+        .msg { padding: 10px; border-radius: 12px; max-width: 80%; font-size: 13px; line-height: 1.4; }
+        .msg.sent { align-self: flex-end; background: var(--primary); color: white; }
+        .msg.received { align-self: flex-start; background: #e2e8f0; color: var(--text-main); }
+        .msg small { display: block; font-size: 10px; margin-bottom: 4px; opacity: 0.8; }
+
+        /* شريط التنقل */
+        .bottom-nav { 
+            position: fixed; bottom: 0; width: 100%; height: 75px; 
+            background: white; display: flex; border-top: 1px solid var(--border); 
+        }
+        .nav-item { flex: 1; text-align: center; padding-top: 15px; cursor: pointer; color: #94a3b8; font-size: 12px; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+
+        #live-badge { background: #ef4444; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+    <div id="login-scr" style="position:fixed; inset:0; background:var(--bg); z-index:2000; display:flex; justify-content:center; align-items:center;">
+        <div class="glass-card" style="width: 85%; max-width: 350px; text-align: center;">
+            <h2 style="color:var(--primary)">EDU-PRO</h2>
+            <input type="text" id="u-name" placeholder="الاسم الكامل">
+            <input type="number" id="u-id" placeholder="الرقم الجامعي">
+            <input type="password" id="u-pass" placeholder="كلمة المرور">
+            <button onclick="login()">دخول آمن</button>
+        </div>
+    </div>
+
+    <div class="app">
+        <section id="live" class="page active">
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between;">
+                    <h3 id="current-title" style="margin:0;">بانتظار المحاضرة...</h3>
+                    <span id="live-badge" style="display:none;">LIVE مباشر</span>
+                </div>
+                <div class="video-box">
+                    <iframe id="live-player" width="100%" height="100%" src="" frameborder="0" allowfullscreen></iframe>
+                </div>
+                <button id="btn-att" onclick="submitAttendance()" style="display:none; background:var(--secondary);">📍 تسجيل حضوري الآن</button>
+            </div>
+            
+            <div class="glass-card">
+                <h4>💬 الدردشة العامة</h4>
+                <div class="chat-box" id="public-chat"></div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="pub-input" placeholder="اكتبي سؤالاً...">
+                    <button onclick="sendMsg('public')" style="width:70px;">إرسال</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="archive" class="page">
+            <h3>📂 الأرشيف</h3>
+            <div id="archive-list"></div>
+            
+            <div class="glass-card" style="margin-top:20px;">
+                <h4>✉️ مراسلة خاصة للدكتورة</h4>
+                <div class="chat-box" id="private-chat"></div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="priv-input" placeholder="رسالة خاصة...">
+                    <button onclick="sendMsg('private')" style="width:70px;">إرسال</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin" class="page">
+            <div class="glass-card">
+                <h3>🚀 التحكم بالبث</h3>
+                <input type="text" id="lec-title" placeholder="عنوان المحاضرة">
+                <input type="text" id="lec-url" placeholder="رابط يوتيوب">
+                <button onclick="publishLec()">بدء البث ونشره</button>
+                <div style="display:flex; gap:5px; margin-top:10px;">
+                    <button onclick="toggleAtt(true)" style="background:#f59e0b;">فتح التحضير</button>
+                    <button onclick="toggleAtt(false)" style="background:#ef4444;">إغلاق التحضير</button>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between;">
+                    <h4>📋 كشف الحضور</h4>
+                    <button onclick="downloadExcel()" style="width:auto; padding:5px 15px; background:var(--secondary);">تحميل Excel</button>
+                </div>
+                <div id="attendance-list" style="margin-top:10px; font-size:12px; max-height:150px; overflow-y:auto;"></div>
+                <button onclick="clearAtt()" style="background:#64748b; margin-top:10px; font-size:11px;">تصفير القائمة</button>
+            </div>
+
+            <div class="glass-card">
+                <h4>👥 الطلاب المسموح لهم</h4>
+                <textarea id="bulk-ids" rows="3" placeholder="ضعي الأرقام هنا (كل رقم في سطر)"></textarea>
+                <button onclick="saveIds()">تفعيل الأرقام</button>
+            </div>
+        </section>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="nav('live', this)">📺<br>البث</div>
+            <div class="nav-item" onclick="nav('archive', this)">📂<br>الأرشيف</div>
+            <div class="nav-item" onclick="adminAuth(this)">⚙️<br>الإدارة</div>
+        </nav>
+    </div>
+
+    <script>
+        // --- إعدادات Firebase الخاصة بكِ ---
+        const config = {
+            apiKey: "AIzaSyBlltAizmRczrdLNeF_-SGugmzT",
+            databaseURL: "https://school-e2d3d-default-rtdb.firebaseio.com/",
+            projectId: "school-e2d3d",
+        };
+        firebase.initializeApp(config);
+        const db = firebase.database();
+
+        let user = {name:"", id:""};
+
+        // الدخول
+        async function login() {
+            const n = document.getElementById('u-name').value;
+            const id = document.getElementById('u-id').value;
+            if(!n || !id) return alert("أكملي البيانات");
+
+            const snap = await db.ref('allowed_ids/' + id).once('value');
+            // السماح بدخول الدكتورة لأول مرة للتأسيس
+            if(!snap.exists() && id !== "88153071") return alert("الرقم غير مسجل!");
+            
+            user = {name:n, id:id};
+            document.getElementById('login-scr').style.display = 'none';
+            loadData();
+            loadChats();
+        }
+
+        function nav(p, el) {
+            document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(ni => ni.classList.remove('active'));
+            document.getElementById(p).classList.add('active');
+            el.classList.add('active');
+        }
+
+        function adminAuth(el) { if(prompt("كلمة السر:") === "0920845881") nav('admin', el); }
+
+        // البث والأرشيف
+        function publishLec() {
+            const t = document.getElementById('lec-title').value;
+            let u = document.getElementById('lec-url').value;
+            if(!t || !u) return alert("أكملي البيانات");
+
+            if(u.includes("watch?v=")) u = u.replace("watch?v=", "embed/");
+            else if(u.includes("youtu.be/")) u = u.replace("youtu.be/", "youtube.com/embed/");
+
+            const data = { title: t, video: u, time: new Date().toLocaleString() };
+            db.ref('current_lec').set(data);
+            db.ref('archive').push(data);
+            alert("تم النشر بنجاح!");
+        }
+
+        function loadData() {
+            db.ref('current_lec').on('value', s => {
+                const d = s.val();
+                if(d) {
+                    document.getElementById('current-title').innerText = d.title;
+                    document.getElementById('live-player').src = d.video;
+                    document.getElementById('live-badge').style.display = 'block';
+                }
+            });
+
+            db.ref('archive').on('value', s => {
+                const list = document.getElementById('archive-list'); list.innerHTML = "";
+                s.forEach(c => {
+                    list.innerHTML += `<div class="glass-card" onclick="playArch('${c.val().video}','${c.val().title}')" style="cursor:pointer">🎬 ${c.val().title}</div>`;
+                });
+            });
+
+            db.ref('settings/isAttendanceOpen').on('value', s => {
+                document.getElementById('btn-att').style.display = s.val() ? 'block' : 'none';
+            });
+
+            db.ref('attendance').on('value', s => {
+                const list = document.getElementById('attendance-list'); list.innerHTML = "";
+                s.forEach(st => {
+                    list.innerHTML += `<div>✅ ${st.val().name} (${st.key})</div>`;
+                });
+            });
+        }
+
+        function playArch(v, t) {
+            document.getElementById('live-player').src = v;
+            document.getElementById('current-title').innerText = t;
+            document.getElementById('live-badge').style.display = 'none';
+            nav('live', document.querySelectorAll('.nav-item')[0]);
+        }
+
+        // الحضور والإكسيل
+        function toggleAtt(status) { db.ref('settings/isAttendanceOpen').set(status); }
+        function submitAttendance() {
+            db.ref('attendance/' + user.id).set({ name: user.name, time: new Date().toLocaleTimeString() });
+            alert("تم التحضير!");
+        }
+
+        function downloadExcel() {
+            const title = document.getElementById('current-title').innerText;
+            db.ref('attendance').once('value', s => {
+                const data = [["الاسم", "الرقم", "الوقت"]];
+                s.forEach(st => data.push([st.val().name, st.key, st.val().time]));
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "الحضور");
+                XLSX.writeFile(wb, `حضور_${title}_${new Date().toLocaleDateString()}.xlsx`);
+            });
+        }
+
+        function clearAtt() { if(confirm("تصفير القائمة؟")) db.ref('attendance').remove(); }
+
+        // الدردشة
+        function sendMsg(type) {
+            const inp = document.getElementById(type === 'public' ? 'pub-input' : 'priv-input');
+            if(!inp.value.trim()) return;
+            const path = type === 'public' ? 'chats/public' : `chats/private/${user.id}`;
+            db.ref(path).push({ sender: user.name, text: inp.value, id: user.id });
+            inp.value = "";
+        }
+
+        function loadChats() {
+            db.ref('chats/public').limitToLast(20).on('value', s => {
+                const box = document.getElementById('public-chat'); box.innerHTML = "";
+                s.forEach(m => {
+                    const cls = m.val().id === user.id ? 'sent' : 'received';
+                    box.innerHTML += `<div class="msg ${cls}"><small>${m.val().sender}</small>${m.val().text}</div>`;
+                });
+                box.scrollTop = box.scrollHeight;
+            });
+        }
+
+        function saveIds() {
+            const ids = document.getElementById('bulk-ids').value.split('\n');
+            ids.forEach(id => { if(id.trim()) db.ref('allowed_ids/' + id.trim()).set(true); });
+            alert("تم التفعيل");
+        }
+    </script>
+</body>
+</html>
