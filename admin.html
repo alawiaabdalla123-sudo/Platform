@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لوحة التحكم - أ. علوية</title>
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #2c3e50; color: white; padding: 20px; }
+        .admin-card { background: #34495e; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .btn-red { background: #e74c3c; color: white; border: none; padding: 5px; cursor: pointer; border-radius: 5px; }
+        .btn-green { background: #27ae60; color: white; border: none; padding: 10px; cursor: pointer; width: 100%; border-radius: 5px; }
+        table { width: 100%; background: white; color: black; border-radius: 10px; }
+        .chat-admin { height: 150px; overflow-y: auto; background: #eee; color: black; padding: 10px; margin-top: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-card">
+        <h1>🎙️ لوحة تحكم المحاضر</h1>
+        <button class="btn-green" onclick="startStream()">🎥 بدء البث ومكالمة الفيديو</button>
+        <div id="v-room" style="height:400px; display:none; margin-top:10px;"></div>
+    </div>
+
+    <div class="admin-card">
+        <h3>📤 رفع ملف للأرشيف</h3>
+        <input type="file" id="fInp">
+        <button onclick="uploadFile()">رفع الملف</button>
+    </div>
+
+    <div class="admin-card">
+        <h3>📍 كشف الحضور والطرد</h3>
+        <table border="1">
+            <thead><tr><th>اسم الطالب</th><th>الوقت</th><th>إجراء</th></tr></thead>
+            <tbody id="attList"></tbody>
+        </table>
+    </div>
+
+    <div class="admin-card">
+        <h3>💬 إدارة الدردشة العامة (حذف الكل)</h3>
+        <button class="btn-red" onclick="db.ref('public_messages').remove()">❌ حذف كل رسائل الطلاب</button>
+        <div id="pubAdm" class="chat-admin"></div>
+    </div>
+
+    <div class="admin-card">
+        <h3>🔒 الرسائل الخاصة الواردة</h3>
+        <div id="privAdm" class="chat-admin"></div>
+    </div>
+
+<script>
+    const firebaseConfig = { apiKey: "AIzaSyBlltAizmRczrdLNeF_-SGugmzTbeLu-4A", databaseURL: "https://school-e2d3d-default-rtdb.firebaseio.com", projectId: "school-e2d3d" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function startStream() {
+        document.getElementById('v-room').style.display='block';
+        new JitsiMeetExternalAPI("meet.jit.si", { roomName: "Riwaq_2026", width: "100%", height: 400, parentNode: document.getElementById('v-room') });
+    }
+
+    function uploadFile() {
+        const f = document.getElementById('fInp').files[0];
+        if(f) { db.ref('files').push({name: f.name}); alert("تم الرفع للأرشيف"); }
+    }
+
+    // كشف الحضور والطرد
+    db.ref('attendance').on('value', s => {
+        const t = document.getElementById('attList'); t.innerHTML='';
+        s.forEach(c => {
+            t.innerHTML += `<tr><td>${c.val().name}</td><td>${c.val().time}</td>
+            <td><button class="btn-red" onclick="banStudent('${c.key}')">طرد</button></td></tr>`;
+        });
+    });
+
+    function banStudent(id) { if(confirm("طرد الطالب؟")) db.ref('banned/'+id).set(true); }
+
+    // عرض الدردشات للمحاضر مع الحذف
+    db.ref('public_messages').on('value', s => {
+        const b = document.getElementById('pubAdm'); b.innerHTML='';
+        s.forEach(c => { b.innerHTML += `<div>[${c.val().sender}]: ${c.val().text} <span style="color:red; cursor:pointer" onclick="db.ref('public_messages/${c.key}').remove()"> (حذف)</span></div>`; });
+    });
+
+    db.ref('private').on('value', s => {
+        const b = document.getElementById('privAdm'); b.innerHTML='';
+        s.forEach(student => {
+            student.forEach(msg => {
+                b.innerHTML += `<div style="border-bottom:1px solid #ccc"><strong>من ${msg.val().sender}:</strong> ${msg.val().text}</div>`;
+            });
+        });
+    });
+</script>
+</body>
+</html>
