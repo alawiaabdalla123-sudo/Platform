@@ -4,138 +4,940 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منصة رواق - الطالب</title>
-    <script src="https://meet.jit.si/external_api.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #1a237e; --accent: #ff9800; --bg: #f0f4f8; }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 10px; }
-        .card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
-        #login-screen { display: flex; align-items: center; justify-content: center; height: 100vh; }
-        #dashboard { display: none; }
-        button { padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; color: white; background: var(--primary); }
-        .chat-box { height: 130px; overflow-y: auto; border: 1px solid #eee; padding: 10px; background: #fafafa; border-radius: 10px; margin-top: 5px; }
-        .msg { margin-bottom: 5px; padding: 8px; background: #e3f2fd; border-radius: 8px; font-size: 13px; position: relative; }
-        .del-btn { color: red; cursor: pointer; float: left; font-size: 10px; }
-        .video-box { width: 100%; height: 350px; background: #000; border-radius: 15px; display: none; margin-top: 10px; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Tajawal', 'Segoe UI', sans-serif;
+            background: #f5f7fb;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* ===== شاشة تسجيل الدخول ===== */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 50px 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+
+        .login-card .logo {
+            font-size: 52px;
+            margin-bottom: 10px;
+        }
+
+        .login-card h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1a1a2e;
+            margin-bottom: 5px;
+        }
+
+        .login-card .subtitle {
+            color: #888;
+            font-size: 15px;
+            margin-bottom: 25px;
+        }
+
+        .login-card .hint-box {
+            background: #f0f4ff;
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-right: 4px solid #4a6cf7;
+            text-align: right;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .login-card .hint-box strong {
+            color: #4a6cf7;
+        }
+
+        .login-card input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e8ecf1;
+            border-radius: 14px;
+            font-size: 16px;
+            font-family: 'Tajawal', sans-serif;
+            transition: all 0.3s;
+            margin-bottom: 12px;
+            background: #f8fafc;
+        }
+
+        .login-card input:focus {
+            border-color: #4a6cf7;
+            background: white;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(74, 108, 247, 0.1);
+        }
+
+        .login-card .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #4a6cf7, #6a3de8);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 5px;
+        }
+
+        .login-card .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(74, 108, 247, 0.35);
+        }
+
+        .login-card .error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-bottom: 10px;
+            min-height: 24px;
+        }
+
+        /* ===== لوحة التحكم ===== */
+        #dashboard {
+            display: none;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ===== الهيدر ===== */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 24px;
+            padding: 25px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .header .user-info h2 {
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .header .user-info p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+
+        .header .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header .actions button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .header .actions .btn-attendance {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .header .actions .btn-attendance:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+
+        .header .actions .btn-logout {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(5px);
+        }
+
+        .header .actions .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ===== بطاقة الميزات ===== */
+        .features-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .features-card h3 {
+            color: #1a1a2e;
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 12px;
+        }
+
+        .feature-item {
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #333;
+            border: 1px solid #eef2f7;
+            transition: all 0.3s;
+        }
+
+        .feature-item:hover {
+            border-color: #4a6cf7;
+            background: #f0f4ff;
+        }
+
+        .feature-item .status {
+            color: #00b894;
+            font-weight: 700;
+        }
+
+        /* ===== البطاقات العامة ===== */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 22px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 35px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-header h3 {
+            font-size: 19px;
+            color: #1a1a2e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header .badge {
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .badge-student {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .badge-primary {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .badge-private {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .badge-meet {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+
+        /* ===== الدردشة ===== */
+        .chat-box {
+            height: 180px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #fafbfc;
+            border-radius: 14px;
+            border: 1px solid #eef2f7;
+            margin-bottom: 10px;
+        }
+
+        .chat-box::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .chat-box::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .chat-box::-webkit-scrollbar-thumb {
+            background: #c1c7cd;
+            border-radius: 10px;
+        }
+
+        .msg {
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+            font-size: 14px;
+            line-height: 1.6;
+            background: white;
+            border: 1px solid #eef2f7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .msg .sender {
+            font-weight: 700;
+            color: #4a6cf7;
+            min-width: 100px;
+        }
+
+        .msg .text {
+            flex: 1;
+            color: #1a1a2e;
+        }
+
+        .msg .del-btn {
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+        .msg .del-btn:hover {
+            background: #fee2e2;
+        }
+
+        .msg-own {
+            background: #f0f4ff;
+            border-color: #4a6cf7;
+        }
+
+        .msg-own .sender {
+            color: #6a3de8;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e8ecf1;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'Tajawal', sans-serif;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+
+        .input-row input:focus {
+            border-color: #4a6cf7;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(74, 108, 247, 0.08);
+        }
+
+        .input-row button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            min-width: 70px;
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, #4a6cf7, #6a3de8);
+        }
+
+        .btn-send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(74, 108, 247, 0.35);
+        }
+
+        .btn-send-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .btn-send-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.35);
+        }
+
+        .btn-meet {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn-meet:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(26, 115, 232, 0.4);
+        }
+
+        .btn-meet .icon {
+            font-size: 28px;
+        }
+
+        /* ===== الملفات ===== */
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            border: 1px solid #eef2f7;
+        }
+
+        .file-item .file-name {
+            color: #1a1a2e;
+        }
+
+        /* ===== الحضور ===== */
+        .attendance-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .attendance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-radius: 10px;
+            border: 1px solid #eef2f7;
+        }
+
+        .attendance-item .name {
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+
+        .attendance-item .time {
+            color: #888;
+            font-size: 13px;
+        }
+
+        /* ===== استجابة للجوال ===== */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+
+            .login-card {
+                padding: 30px 20px;
+                margin: 10px;
+            }
+
+            .header {
+                padding: 20px;
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+            }
+
+            .header .actions {
+                justify-content: center;
+            }
+
+            .card {
+                padding: 16px 18px;
+            }
+
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .input-row {
+                flex-direction: column;
+            }
+
+            .input-row button {
+                width: 100%;
+            }
+
+            .msg {
+                flex-wrap: wrap;
+                font-size: 13px;
+            }
+
+            .msg .sender {
+                min-width: 60px;
+                font-size: 13px;
+            }
+
+            .btn-meet {
+                font-size: 15px;
+                padding: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .features-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .feature-item {
+                font-size: 12px;
+                padding: 8px 10px;
+            }
+
+            .login-card h1 {
+                font-size: 22px;
+            }
+        }
+
+        /* ===== أنيميشن ===== */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card, .header, .features-card {
+            animation: fadeInUp 0.5s ease forwards;
+        }
+
+        .card:nth-child(2) { animation-delay: 0.05s; }
+        .card:nth-child(3) { animation-delay: 0.1s; }
+        .card:nth-child(4) { animation-delay: 0.15s; }
+        .card:nth-child(5) { animation-delay: 0.2s; }
     </style>
 </head>
 <body>
 
-<div id="login-screen">
-    <div class="card" style="width: 300px; text-align: center;">
-        <h2>دخول الطالب</h2>
-        <input type="text" id="studentName" placeholder="الاسم الرباعي" style="width:90%; padding:10px; margin-bottom:10px;">
-        <input type="number" id="uniID" placeholder="الرقم الجامعي (1234)" style="width:90%; padding:10px; margin-bottom:10px;">
-        <button onclick="handleLogin()" style="width:100%">دخول</button>
+<!-- ===== شاشة تسجيل الدخول ===== -->
+<div class="login-container" id="login-screen">
+    <div class="login-card">
+        <div class="logo">🧑‍🎓</div>
+        <h1>منصة رواق</h1>
+        <p class="subtitle">دخول الطالب</p>
+
+        <div class="hint-box">
+            📌 للاختبار:<br>
+            <strong>الرقم:</strong> 1234 &nbsp;|&nbsp; <strong>الاسم:</strong> أحمد محمد علي حسن
+        </div>
+
+        <div class="error" id="login-error"></div>
+
+        <input type="text" id="studentName" placeholder="الاسم الرباعي كاملاً">
+        <input type="number" id="uniID" placeholder="الرقم الجامعي">
+
+        <button class="btn-login" onclick="handleLogin()">🚪 دخول</button>
+
+        <p style="font-size: 13px; color: #888; margin-top: 15px;">💡 سيتم إنشاء حسابك تلقائياً إذا لم تكن مسجلاً</p>
     </div>
 </div>
 
+<!-- ===== لوحة التحكم ===== -->
 <div id="dashboard">
-    <div class="card" style="background: var(--primary); color: white; display: flex; justify-content: space-between;">
-        <h3 id="welcome" style="margin:0;">أهلاً بك</h3>
-        <button onclick="markAttendance()" style="background: var(--accent); font-size: 11px;">📍 تسجيل حضور</button>
-    </div>
 
-    <div class="card">
-        <h3>🎥 البث ومكالمة الفيديو</h3>
-        <button onclick="joinStream()" style="background: #2e7d32; width: 100%;">انضمام الآن</button>
-        <div id="video-room" class="video-box"></div>
-    </div>
-
-    <div class="card">
-        <h3>💬 الدردشة العامة</h3>
-        <div id="pubChat" class="chat-box"></div>
-        <div style="display:flex; gap:5px; margin-top:5px;">
-            <input type="text" id="pubInp" style="flex:1;">
-            <button onclick="sendPub()">إرسال</button>
-            <button onclick="alert('🎙️ جاري التسجيل..')" style="background:#4caf50;">🎙️</button>
+    <!-- ===== الهيدر ===== -->
+    <div class="header">
+        <div class="user-info">
+            <h2 id="welcome">🧑‍🎓 أهلاً بك</h2>
+            <p>📋 مرحباً بك في منصة رواق التعليمية</p>
+        </div>
+        <div class="actions">
+            <button class="btn-attendance" onclick="markAttendance()">📍 تسجيل حضور</button>
+            <button class="btn-logout" onclick="logout()">🚪 خروج</button>
         </div>
     </div>
 
-    <div class="card" style="border: 2px solid var(--accent);">
-        <h3>🔒 دردشة خاصة مع المحاضر</h3>
-        <div id="privChat" class="chat-box"></div>
-        <div style="display:flex; gap:5px; margin-top:5px;">
-            <input type="text" id="privInp" style="flex:1;">
-            <button onclick="sendPriv()" style="background:var(--accent);">إرسال</button>
-            <button onclick="alert('🎙️ جاري التسجيل للخاص..')" style="background:#4caf50;">🎙️</button>
+    <!-- ===== Google Meet ===== -->
+    <div class="card" style="border-right: 4px solid #1a73e8;">
+        <div class="card-header">
+            <h3>🎥 Google Meet - البث المباشر</h3>
+            <span class="badge badge-meet">Google</span>
+        </div>
+        <button class="btn-meet" onclick="joinMeet()">
+            <span class="icon">▶️</span>
+            انضمام إلى محاضرة Google Meet
+        </button>
+        <p style="font-size: 13px; color: #888; margin-top: 10px; text-align: center;">
+            💡 سيتم فتح Google Meet في نافذة جديدة
+        </p>
+    </div>
+
+    <!-- ===== الدردشة العامة ===== -->
+    <div class="card">
+        <div class="card-header">
+            <h3>💬 الدردشة العامة</h3>
+            <span class="badge badge-student">كل الطلاب</span>
+        </div>
+        <div class="chat-box" id="pubChat"></div>
+        <div class="input-row">
+            <input type="text" id="pubInp" placeholder="اكتب رسالة للجميع...">
+            <button class="btn-send" onclick="sendPub()">📤 إرسال</button>
         </div>
     </div>
 
-    <div class="card">
-        <h3>📚 الأرشيف الذكي</h3>
-        <div id="archive">لا توجد ملفات حالياً</div>
+    <!-- ===== الدردشة الخاصة ===== -->
+    <div class="card" style="border-right: 4px solid #f59e0b;">
+        <div class="card-header">
+            <h3>🔒 دردشة خاصة مع المحاضر</h3>
+            <span class="badge badge-private">خاص</span>
+        </div>
+        <div class="chat-box" id="privChat"></div>
+        <div class="input-row">
+            <input type="text" id="privInp" placeholder="رسالة خاصة للمحاضر...">
+            <button class="btn-send-warning" onclick="sendPriv()">📤 إرسال</button>
+        </div>
     </div>
+
+    <!-- ===== الملفات ===== -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📚 الملفات والأرشيف</h3>
+            <span class="badge badge-primary">عرض فقط</span>
+        </div>
+        <div id="archive">📂 جاري تحميل الملفات...</div>
+    </div>
+
+    <!-- ===== الحضور ===== -->
+    <div class="card" style="background: #f8fafc;">
+        <div class="card-header">
+            <h3>📊 سجل الحضور</h3>
+            <span class="badge badge-student">حضوري</span>
+        </div>
+        <div id="attendanceDisplay" style="font-size: 14px;">⏳ جاري التحميل...</div>
+    </div>
+
 </div>
 
 <script>
-    // ضعي بيانات Firebase هنا
-    const firebaseConfig = { apiKey: "AIzaSyBlltAizmRczrdLNeF_-SGugmzTbeLu-4A", databaseURL: "https://school-e2d3d-default-rtdb.firebaseio.com", projectId: "school-e2d3d" };
-    firebase.initializeApp(firebaseConfig);
+    // ============================================================
+    // 🔥 إعدادات Firebase
+    // ============================================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCFl8U6GqEfMLzOWfzXTlYdEU4aSmZIxYw",
+        authDomain: "riwaq-platform-2026.firebaseapp.com",
+        databaseURL: "https://riwaq-platform-2026-default-rtdb.firebaseio.com",
+        projectId: "riwaq-platform-2026",
+        storageBucket: "riwaq-platform-2026.firebasestorage.app",
+        messagingSenderId: "93288153726",
+        appId: "1:93288153726:web:4a0d3d539d8ca0ef4a8e2f",
+        measurementId: "G-JJ03XLQ7T4"
+    };
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
     const db = firebase.database();
-    let user = { name: "", id: "" };
+    let currentUser = null;
 
+    // ============================================================
+    // 🚀 تسجيل الدخول
+    // ============================================================
     function handleLogin() {
-        const n = document.getElementById('studentName').value;
-        const i = document.getElementById('uniID').value;
-        if(n.split(' ').length >= 4 && i === "1234") {
-            // فحص إذا كان الطالب مطروداً
-            db.ref('banned/' + i).once('value', (s) => {
-                if(s.exists()) { alert("عذراً، لقد تم حظرك من المنصة."); }
-                else {
-                    user = { name: n, id: i };
-                    document.getElementById('login-screen').style.display='none';
-                    document.getElementById('dashboard').style.display='block';
-                    document.getElementById('welcome').innerText = n;
-                    loadContent();
+        const name = document.getElementById('studentName').value.trim();
+        const id = document.getElementById('uniID').value.trim();
+        const errorDiv = document.getElementById('login-error');
+        errorDiv.textContent = '';
+
+        if (name.split(' ').length < 4) {
+            errorDiv.textContent = '⚠️ الرجاء إدخال الاسم الرباعي (4 أسماء على الأقل)';
+            return;
+        }
+        if (id.length < 4 || isNaN(id)) {
+            errorDiv.textContent = '⚠️ الرجاء إدخال رقم جامعي صحيح (4 أرقام)';
+            return;
+        }
+
+        db.ref('banned/' + id).once('value')
+            .then(snap => {
+                if (snap.exists()) {
+                    errorDiv.textContent = '🚫 تم حظرك من المنصة. يرجى التواصل مع المحاضر.';
+                    return;
                 }
+                return db.ref('students/' + id).once('value')
+                    .then(studentSnap => {
+                        if (!studentSnap.exists()) {
+                            return db.ref('students/' + id).set({
+                                name: name,
+                                registeredAt: new Date().toISOString()
+                            }).then(() => {
+                                currentUser = { name, id };
+                                showDashboard();
+                            });
+                        } else {
+                            const data = studentSnap.val();
+                            if (data.name !== name) {
+                                errorDiv.textContent = '❌ الاسم غير مطابق للرقم الجامعي';
+                                return;
+                            }
+                            currentUser = { name, id };
+                            showDashboard();
+                        }
+                    });
+            })
+            .catch(err => {
+                console.error('خطأ:', err);
+                errorDiv.textContent = '⚠️ خطأ في الاتصال بقاعدة البيانات. تأكد من اتصال الإنترنت.';
             });
-        } else { alert("الاسم رباعي والرقم 1234"); }
     }
 
-    function markAttendance() { db.ref('attendance/'+user.id).set({name:user.name, time: new Date().toLocaleString()}); alert("✅ حضرنا"); }
-    
-    function joinStream() { 
-        document.getElementById('video-room').style.display='block';
-        new JitsiMeetExternalAPI("meet.jit.si", { roomName: "Riwaq_2026", width: "100%", height: 350, parentNode: document.getElementById('video-room') });
+    function showDashboard() {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        document.getElementById('welcome').innerHTML = '🧑‍🎓 أهلاً بك ' + currentUser.name;
+        loadAllData();
     }
 
-    function sendPub() { 
-        const t = document.getElementById('pubInp').value;
-        if(t) { db.ref('public_messages').push({sender:user.name, senderID:user.id, text:t}); document.getElementById('pubInp').value=''; }
+    // ============================================================
+    // 📥 تحميل جميع البيانات
+    // ============================================================
+    function loadAllData() {
+        loadPublicChat();
+        loadPrivateChat();
+        loadAttendance();
+        loadFiles();
+    }
+
+    // ============================================================
+    // 💬 الدردشة العامة
+    // ============================================================
+    function loadPublicChat() {
+        db.ref('public_messages').orderByChild('timestamp').limitToLast(50).on('value', snap => {
+            const box = document.getElementById('pubChat');
+            box.innerHTML = '';
+            const msgs = [];
+            snap.forEach(child => msgs.push({ key: child.key, ...child.val() }));
+            msgs.reverse().forEach(msg => {
+                const isOwn = msg.senderId === currentUser.id;
+                const delBtn = isOwn ? 
+                    `<span class="del-btn" onclick="deleteMessage('public_messages', '${msg.key}')">✕ حذف</span>` : '';
+                box.innerHTML += `<div class="msg ${isOwn ? 'msg-own' : ''}">
+                    <span class="sender">${msg.sender}</span>
+                    <span class="text">${msg.text}</span>
+                    ${delBtn}
+                </div>`;
+            });
+        });
+    }
+
+    function sendPub() {
+        const inp = document.getElementById('pubInp');
+        const text = inp.value.trim();
+        if (!text || !currentUser) return;
+        db.ref('public_messages').push({
+            sender: currentUser.name,
+            senderId: currentUser.id,
+            text: text,
+            timestamp: Date.now()
+        });
+        inp.value = '';
+    }
+
+    // ============================================================
+    // 🔒 الدردشة الخاصة
+    // ============================================================
+    function loadPrivateChat() {
+        db.ref('private_messages/' + currentUser.id).orderByChild('timestamp').limitToLast(50).on('value', snap => {
+            const box = document.getElementById('privChat');
+            box.innerHTML = '';
+            const msgs = [];
+            snap.forEach(child => msgs.push({ key: child.key, ...child.val() }));
+            msgs.reverse().forEach(msg => {
+                const isOwn = msg.senderId === currentUser.id;
+                const delBtn = isOwn ? 
+                    `<span class="del-btn" onclick="deleteMessage('private_messages/${currentUser.id}', '${msg.key}')">✕ حذف</span>` : '';
+                box.innerHTML += `<div class="msg msg-own">
+                    <span class="sender">${isOwn ? 'أنت' : msg.sender}</span>
+                    <span class="text">${msg.text}</span>
+                    ${delBtn}
+                </div>`;
+            });
+        });
     }
 
     function sendPriv() {
-        const t = document.getElementById('privInp').value;
-        if(t) { db.ref('private/'+user.id).push({sender:user.name, senderID:user.id, text:t}); document.getElementById('privInp').value=''; }
+        const inp = document.getElementById('privInp');
+        const text = inp.value.trim();
+        if (!text || !currentUser) return;
+        db.ref('private_messages/' + currentUser.id).push({
+            sender: currentUser.name,
+            senderId: currentUser.id,
+            text: text,
+            timestamp: Date.now()
+        });
+        inp.value = '';
     }
 
-    function loadContent() {
-        // عام مع حذف للمرسل
-        db.ref('public_messages').on('value', s => {
-            const b = document.getElementById('pubChat'); b.innerHTML='';
-            s.forEach(c => {
-                const d = c.val();
-                const del = (d.senderID === user.id) ? `<span class="del-btn" onclick="db.ref('public_messages/${c.key}').remove()">[حذف]</span>` : '';
-                b.innerHTML += `<div class="msg"><strong>${d.sender}:</strong> ${d.text} ${del}</div>`;
-            });
+    // ============================================================
+    // 🗑️ حذف رسالة
+    // ============================================================
+    function deleteMessage(path, key) {
+        if (confirm('🗑️ هل تريد حذف هذه الرسالة؟')) {
+            db.ref(path + '/' + key).remove();
+        }
+    }
+
+    // ============================================================
+    // 📍 تسجيل الحضور
+    // ============================================================
+    function markAttendance() {
+        if (!currentUser) return;
+        db.ref('attendance/' + currentUser.id).set({
+            name: currentUser.name,
+            time: new Date().toLocaleString('ar-EG'),
+            timestamp: Date.now()
         });
-        // خاص مع حذف للمرسل
-        db.ref('private/'+user.id).on('value', s => {
-            const b = document.getElementById('privChat'); b.innerHTML='';
-            s.forEach(c => {
-                const d = c.val();
-                const del = (d.senderID === user.id) ? `<span class="del-btn" onclick="db.ref('private/${user.id}/${c.key}').remove()">[حذف]</span>` : '';
-                b.innerHTML += `<div class="msg" style="background:#fff3e0"><strong>أنت:</strong> ${d.text} ${del}</div>`;
+        alert('✅ تم تسجيل حضورك بنجاح');
+    }
+
+    function loadAttendance() {
+        db.ref('attendance').orderByChild('timestamp').limitToLast(20).on('value', snap => {
+            const box = document.getElementById('attendanceDisplay');
+            box.innerHTML = '';
+            const list = [];
+            snap.forEach(child => list.push(child.val()));
+            list.reverse().forEach(item => {
+                box.innerHTML += `<div class="attendance-item">
+                    <span class="name">✅ ${item.name}</span>
+                    <span class="time">${item.time}</span>
+                </div>`;
             });
-        });
-        // أرشيف
-        db.ref('files').on('value', s => {
-            const b = document.getElementById('archive'); b.innerHTML='';
-            s.forEach(c => { b.innerHTML += `<div>📄 ${c.val().name} <button style="padding:2px; font-size:10px;">تحميل</button></div>`; });
+            if (list.length === 0) {
+                box.innerHTML = '<div style="color:#888;padding:10px;">📭 لا يوجد حضور مسجل</div>';
+            }
         });
     }
+
+    // ============================================================
+    // 📚 تحميل الملفات
+    // ============================================================
+    function loadFiles() {
+        db.ref('files').on('value', snap => {
+            const box = document.getElementById('archive');
+            box.innerHTML = '';
+            let count = 0;
+            snap.forEach(child => {
+                count++;
+                box.innerHTML += `<div class="file-item">
+                    <span class="file-name">📄 ${child.val().name}</span>
+                </div>`;
+            });
+            if (count === 0) {
+                box.innerHTML = '<div style="color:#888;padding:10px;">📭 لا توجد ملفات مرفوعة حالياً</div>';
+            }
+        });
+    }
+
+    // ============================================================
+    // 🎥 Google Meet
+    // ============================================================
+    function joinMeet() {
+        // فتح Google Meet في نافذة جديدة
+        window.open('https://meet.google.com/new', '_blank');
+        
+        // أو استخدم رابط محدد مسبقاً:
+        // window.open('https://meet.google.com/abc-defg-hij', '_blank');
+    }
+
+    // ============================================================
+    // 🚪 تسجيل الخروج
+    // ============================================================
+    function logout() {
+        if (confirm('هل تريد تسجيل الخروج؟')) {
+            db.ref('public_messages').off();
+            if (currentUser) {
+                db.ref('private_messages/' + currentUser.id).off();
+            }
+            db.ref('attendance').off();
+            db.ref('files').off();
+            currentUser = null;
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+        }
+    }
+
+    console.log('🧑‍🎓 منصة رواق - الطالب جاهزة!');
+    console.log('📌 استخدم الرقم 1234 مع الاسم: أحمد محمد علي حسن');
+    console.log('🎥 يتم فتح Google Meet في نافذة جديدة');
+
+    db.ref('.info/connected').on('value', snap => {
+        if (snap.val() === true) {
+            console.log('✅ متصل بقاعدة البيانات');
+        } else {
+            console.log('❌ غير متصل بقاعدة البيانات');
+        }
+    });
 </script>
 </body>
 </html>

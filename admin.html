@@ -3,145 +3,850 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة تحكم المحاضر - خط كبير</title>
+    <title>منصة رواق - المحاضر</title>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
     <style>
-        :root { --prm: #2c3e50; --sec: #27ae60; --bg: #f4f7f6; }
-        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 15px; font-size: 20px; } /* تكبير الخط العام */
-        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h2 { color: var(--prm); font-size: 28px; border-bottom: 3px solid var(--sec); padding-bottom: 10px; }
-        
-        /* تحسين الجدول للجوال */
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 18px; }
-        th, td { padding: 15px; border: 1px solid #ddd; text-align: center; }
-        th { background: var(--prm); color: white; }
-        
-        /* تكبير الأزرار */
-        button { 
-            padding: 15px 25px; 
-            font-size: 18px; 
-            font-weight: bold; 
-            border-radius: 10px; 
-            cursor: pointer; 
-            width: 100%; 
-            margin-top: 10px;
+        /* نفس الستايلات السابقة ولكن مع تعديلات بسيطة */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-        .btn-stream { background: var(--sec); color: white; border: none; }
-        .btn-del { background: #e74c3c; color: white; border: none; padding: 10px; font-size: 16px; width: auto; }
-        
-        /* منطقة الدردشة */
-        .chat-box { 
-            height: 300px; 
-            overflow-y: auto; 
-            border: 2px solid #ddd; 
-            padding: 15px; 
-            background: #fff; 
-            font-size: 19px; 
+
+        body {
+            font-family: 'Tajawal', 'Segoe UI', sans-serif;
+            background: #f5f7fb;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 50px 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+
+        .login-card .logo { font-size: 52px; margin-bottom: 10px; }
+        .login-card h1 { font-size: 28px; font-weight: 800; color: #1a1a2e; margin-bottom: 5px; }
+        .login-card .subtitle { color: #888; font-size: 15px; margin-bottom: 25px; }
+
+        .login-card .hint-box {
+            background: #f0f4ff;
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-right: 4px solid #4a6cf7;
+            text-align: right;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .login-card .hint-box strong { color: #4a6cf7; }
+
+        .login-card input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e8ecf1;
+            border-radius: 14px;
+            font-size: 16px;
+            font-family: 'Tajawal', sans-serif;
+            transition: all 0.3s;
+            margin-bottom: 12px;
+            background: #f8fafc;
+        }
+
+        .login-card input:focus {
+            border-color: #4a6cf7;
+            background: white;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(74, 108, 247, 0.1);
+        }
+
+        .login-card .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #4a6cf7, #6a3de8);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 5px;
+        }
+
+        .login-card .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(74, 108, 247, 0.35);
+        }
+
+        .login-card .error { color: #e74c3c; font-size: 14px; margin-bottom: 10px; min-height: 24px; }
+
+        #dashboard { display: none; max-width: 1200px; margin: 0 auto; }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 24px;
+            padding: 25px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .header .user-info h2 { color: white; font-size: 24px; font-weight: 700; }
+        .header .user-info p { color: rgba(255, 255, 255, 0.6); font-size: 14px; }
+
+        .header .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .header .actions button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .header .actions .btn-stream {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+        }
+
+        .header .actions .btn-stream:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(26, 115, 232, 0.4);
+        }
+
+        .header .actions .btn-logout {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(5px);
+        }
+
+        .header .actions .btn-logout:hover { background: rgba(255, 255, 255, 0.2); }
+
+        .features-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .features-card h3 {
+            color: #1a1a2e;
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 12px;
+        }
+
+        .feature-item {
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #333;
+            border: 1px solid #eef2f7;
+            transition: all 0.3s;
+        }
+
+        .feature-item:hover {
+            border-color: #4a6cf7;
+            background: #f0f4ff;
+        }
+
+        .feature-item .status { color: #00b894; font-weight: 700; }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 22px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+        }
+
+        .card:hover { box-shadow: 0 8px 35px rgba(0, 0, 0, 0.08); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-header h3 {
+            font-size: 19px;
+            color: #1a1a2e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header .badge {
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .badge-admin { background: #fee2e2; color: #dc2626; }
+        .badge-student { background: #d1fae5; color: #059669; }
+        .badge-primary { background: #dbeafe; color: #2563eb; }
+        .badge-meet { background: #e8f5e9; color: #1b5e20; }
+
+        .chat-box {
+            height: 180px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #fafbfc;
+            border-radius: 14px;
+            border: 1px solid #eef2f7;
+            margin-bottom: 10px;
+        }
+
+        .chat-box::-webkit-scrollbar { width: 5px; }
+        .chat-box::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        .chat-box::-webkit-scrollbar-thumb { background: #c1c7cd; border-radius: 10px; }
+
+        .msg {
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+            font-size: 14px;
             line-height: 1.6;
+            background: white;
+            border: 1px solid #eef2f7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
         }
-        .msg-item { margin-bottom: 10px; padding: 10px; border-bottom: 1px solid #eee; }
+
+        .msg .sender { font-weight: 700; color: #4a6cf7; min-width: 100px; }
+        .msg .text { flex: 1; color: #1a1a2e; }
+        .msg .del-btn { color: #e74c3c; cursor: pointer; font-size: 12px; padding: 2px 10px; border-radius: 6px; transition: all 0.3s; }
+        .msg .del-btn:hover { background: #fee2e2; }
+        .msg-private { background: #fef3f2; border-color: #fecaca; }
+        .msg-private .sender { color: #dc2626; }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e8ecf1;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'Tajawal', sans-serif;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+
+        .input-row input:focus {
+            border-color: #4a6cf7;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(74, 108, 247, 0.08);
+        }
+
+        .input-row button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            min-width: 70px;
+        }
+
+        .btn-send { background: linear-gradient(135deg, #4a6cf7, #6a3de8); }
+        .btn-send:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(74, 108, 247, 0.35); }
+        .btn-send-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-send-warning:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(245, 158, 11, 0.35); }
+
+        .btn-clear {
+            background: #eef2f7;
+            color: #4b5563;
+            margin-top: 8px;
+            padding: 10px;
+            border: none;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .btn-clear:hover { background: #fee2e2; color: #dc2626; }
+
+        .btn-meet {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn-meet:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(26, 115, 232, 0.4);
+        }
+
+        .btn-meet .icon { font-size: 28px; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+        }
+
+        table th {
+            background: #f1f4f9;
+            color: #1a1a2e;
+            font-weight: 700;
+            padding: 14px 16px;
+            text-align: center;
+            border-bottom: 2px solid #e8ecf1;
+        }
+
+        table th:first-child { border-radius: 12px 0 0 0; }
+        table th:last-child { border-radius: 0 12px 0 0; }
+
+        table td {
+            padding: 14px 16px;
+            text-align: center;
+            border-bottom: 1px solid #eef2f7;
+            color: #333;
+        }
+
+        table tr:hover td { background: #f8fafc; }
+
+        table .btn-kick {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        table .btn-kick:hover { background: #dc2626; color: white; }
+
+        .file-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .file-area input[type="file"] {
+            flex: 1;
+            padding: 10px;
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            font-family: 'Tajawal', sans-serif;
+            background: #fafbfc;
+            min-width: 150px;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            border: 1px solid #eef2f7;
+        }
+
+        .file-item .file-name { color: #1a1a2e; }
+        .file-item .btn-del-file { background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 14px; padding: 2px 10px; border-radius: 6px; transition: all 0.3s; }
+        .file-item .btn-del-file:hover { background: #fee2e2; }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .login-card { padding: 30px 20px; margin: 10px; }
+            .header { padding: 20px; flex-direction: column; align-items: stretch; text-align: center; }
+            .header .actions { justify-content: center; }
+            .card { padding: 16px 18px; }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .input-row { flex-direction: column; }
+            .input-row button { width: 100%; }
+            .msg { flex-wrap: wrap; font-size: 13px; }
+            .msg .sender { min-width: 60px; font-size: 13px; }
+            .btn-meet { font-size: 15px; padding: 14px; }
+            table { font-size: 12px; }
+            table th, table td { padding: 10px 8px; }
+            .file-area { flex-direction: column; }
+            .file-area input[type="file"] { width: 100%; }
+        }
+
+        @media (max-width: 480px) {
+            .features-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .feature-item { font-size: 12px; padding: 8px 10px; }
+            .login-card h1 { font-size: 22px; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card, .header, .features-card {
+            animation: fadeInUp 0.5s ease forwards;
+        }
+
+        .card:nth-child(2) { animation-delay: 0.05s; }
+        .card:nth-child(3) { animation-delay: 0.1s; }
+        .card:nth-child(4) { animation-delay: 0.15s; }
+        .card:nth-child(5) { animation-delay: 0.2s; }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <h2>🎙️ إدارة المحاضرة</h2>
-        <button class="btn-stream" onclick="window.open('https://meet.jit.si/Riwaq_2026', '_blank')">بدء البث (شاشة كاملة)</button>
+<!-- ===== شاشة تسجيل الدخول ===== -->
+<div class="login-container" id="login-screen">
+    <div class="login-card">
+        <div class="logo">👨‍🏫</div>
+        <h1>منصة رواق</h1>
+        <p class="subtitle">لوحة تحكم المحاضر</p>
+
+        <div class="hint-box">
+            🔐 للاختبار:<br>
+            <strong>الرقم:</strong> 0000 &nbsp;|&nbsp; <strong>الاسم:</strong> د. أحمد المحاضر<br>
+            <strong>كلمة المرور:</strong> admin123
+        </div>
+
+        <div class="error" id="login-error"></div>
+
+        <input type="text" id="adminName" placeholder="الاسم الرباعي">
+        <input type="number" id="adminID" placeholder="الرقم الجامعي">
+        <input type="password" id="adminPass" placeholder="كلمة المرور">
+
+        <button class="btn-login" onclick="handleAdminLogin()">🔐 دخول المحاضر</button>
+    </div>
+</div>
+
+<!-- ===== لوحة التحكم ===== -->
+<div id="dashboard">
+
+    <!-- ===== الهيدر ===== -->
+    <div class="header">
+        <div class="user-info">
+            <h2 id="welcome">👨‍🏫 أهلاً بك دكتور</h2>
+            <p>📋 لديك صلاحيات كاملة لإدارة المحاضرة</p>
+        </div>
+        <div class="actions">
+            <button class="btn-stream" onclick="startMeet()">▶️ بدء Google Meet</button>
+            <button class="btn-logout" onclick="logout()">🚪 خروج</button>
+        </div>
+    </div>
+    
+    <!-- ===== Google Meet ===== -->
+    <div class="card" style="border-right: 4px solid #1a73e8;">
+        <div class="card-header">
+            <h3>🎥 Google Meet - البث المباشر</h3>
+            <span class="badge badge-meet">Google</span>
+        </div>
+        <button class="btn-meet" onclick="startMeet()">
+            <span class="icon">▶️</span>
+            بدء محاضرة Google Meet
+        </button>
+        <button class="btn-meet" onclick="joinMeet()" style="margin-top:10px; background: linear-gradient(135deg, #4a6cf7, #6a3de8);">
+            <span class="icon">👥</span>
+            انضمام إلى Google Meet
+        </button>
+        <p style="font-size: 13px; color: #888; margin-top: 10px; text-align: center;">
+            💡 سيتم فتح Google Meet في نافذة جديدة
+        </p>
     </div>
 
+    <!-- ===== الدردشة العامة ===== -->
     <div class="card">
-        <h2>📍 كشف الحضور (خط عريض)</h2>
-        <div style="overflow-x: auto;">
+        <div class="card-header">
+            <h3>💬 الدردشة العامة</h3>
+            <span class="badge badge-admin">تحكم كامل</span>
+        </div>
+        <div class="chat-box" id="pubChat"></div>
+        <div class="input-row">
+            <input type="text" id="pubInp" placeholder="اكتب رسالة للجميع...">
+            <button class="btn-send" onclick="sendPub()">📤 إرسال</button>
+        </div>
+        <button class="btn-clear" onclick="clearAllChat()">🗑️ حذف كل رسائل الطلاب</button>
+    </div>
+
+    <!-- ===== الدردشة الخاصة ===== -->
+    <div class="card" style="border-right: 4px solid #dc2626;">
+        <div class="card-header">
+            <h3>🔒 دردشة خاصة مع الطلاب</h3>
+            <span class="badge badge-admin">يشوف الكل</span>
+        </div>
+        <div class="chat-box" id="privChat"></div>
+        <div class="input-row">
+            <input type="text" id="privInp" placeholder="رد على الطالب...">
+            <button class="btn-send-warning" onclick="sendPriv()">📤 رد</button>
+        </div>
+        <p style="font-size: 13px; color: #888; margin-top: 8px;">💡 المحاضر يرى جميع الرسائل الخاصة من جميع الطلاب</p>
+    </div>
+
+    <!-- ===== الملفات ===== -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📚 الملفات والأرشيف</h3>
+            <span class="badge badge-primary">رفع وإدارة</span>
+        </div>
+        <div class="file-area">
+            <input type="file" id="fileInput">
+            <button class="btn-send" onclick="uploadFile()" style="min-width:100px;">📤 رفع</button>
+        </div>
+        <div id="archive">📂 جاري تحميل الملفات...</div>
+    </div>
+
+    <!-- ===== الحضور ===== -->
+    <div class="card" style="background: #f8fafc;">
+        <div class="card-header">
+            <h3>📊 كشف الحضور</h3>
+            <span class="badge badge-admin">تحكم كامل</span>
+        </div>
+        <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>الاسم</th>
-                        <th>الوقت</th>
+                        <th>الرقم</th>
+                        <th>وقت الحضور</th>
                         <th>إجراء</th>
                     </tr>
                 </thead>
-                <tbody id="attendance-list"></tbody>
+                <tbody id="attendanceList">
+                    <tr><td colspan="5" style="color:#888;">⏳ جاري التحميل...</td></tr>
+                </tbody>
             </table>
         </div>
     </div>
 
-    <div class="card">
-        <h2>💬 إدارة الدردشة</h2>
-        <div class="chat-box" id="admin-chat"></div>
-        <button onclick="clearAllChat()" style="background:#c0392b; color:white;">حذف كل رسائل الطلاب</button>
-    </div>
+</div>
 
-    <script>
-        // ضعـي بياناتك هنا
-        const firebaseConfig = {
-            apiKey: "AIzaSyBlltAizmRczrdLNeF_-SGugmzTbeLu-4A",
-            databaseURL: "https://school-e2d3d-default-rtdb.firebaseio.com",
-            projectId: "school-e2d3d"
-        };
+<script>
+    // ============================================================
+    // 🔥 إعدادات Firebase
+    // ============================================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCFl8U6GqEfMLzOWfzXTlYdEU4aSmZIxYw",
+        authDomain: "riwaq-platform-2026.firebaseapp.com",
+        databaseURL: "https://riwaq-platform-2026-default-rtdb.firebaseio.com",
+        projectId: "riwaq-platform-2026",
+        storageBucket: "riwaq-platform-2026.firebasestorage.app",
+        messagingSenderId: "93288153726",
+        appId: "1:93288153726:web:4a0d3d539d8ca0ef4a8e2f",
+        measurementId: "G-JJ03XLQ7T4"
+    };
+
+    if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
+    }
+    const db = firebase.database();
+    let currentAdmin = null;
 
-        // عرض الحضور
-        db.ref('attendance').on('value', (snap) => {
-            const list = document.getElementById('attendance-list');
-            list.innerHTML = '';
-            snap.forEach((child) => {
-                list.innerHTML += `<tr>
-                    <td><b>${child.val().name}</b></td>
-                    <td>${child.val().time}</td>
-                    <td><button class="btn-del" onclick="kick('${child.key}')">طرد</button></td>
-                </tr>`;
-            });
-        });
+    // ============================================================
+    // 🔐 تسجيل دخول المحاضر
+    // ============================================================
+    function handleAdminLogin() {
+        const name = document.getElementById('adminName').value.trim();
+        const id = document.getElementById('adminID').value.trim();
+        const pass = document.getElementById('adminPass').value.trim();
+        const errorDiv = document.getElementById('login-error');
+        errorDiv.textContent = '';
 
-        // إدارة الدردشة
-        db.ref('public_messages').on('value', (snap) => {
-            const chat = document.getElementById('admin-chat');
-            chat.innerHTML = '';
-            snap.forEach((child) => {
-                chat.innerHTML += `<div class="msg-item">
-                    <b>${child.val().sender}:</b> ${child.val().text}
-                    <button class="btn-del" style="float:left" onclick="deleteMsg('${child.key}')">حذف</button>
+        if (id === '0000' && name === 'د. أحمد المحاضر' && pass === 'admin123') {
+            currentAdmin = { name, id };
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('welcome').innerHTML = '👨‍🏫 أهلاً بك د. ' + name;
+            loadAllData();
+        } else {
+            errorDiv.textContent = '❌ بيانات الدخول غير صحيحة';
+        }
+    }
+
+    // ============================================================
+    // 📥 تحميل جميع البيانات
+    // ============================================================
+    function loadAllData() {
+        loadPublicChat();
+        loadPrivateChat();
+        loadAttendance();
+        loadFiles();
+    }
+
+    // ============================================================
+    // 💬 الدردشة العامة
+    // ============================================================
+    function loadPublicChat() {
+        db.ref('public_messages').orderByChild('timestamp').limitToLast(50).on('value', snap => {
+            const box = document.getElementById('pubChat');
+            box.innerHTML = '';
+            const msgs = [];
+            snap.forEach(child => msgs.push({ key: child.key, ...child.val() }));
+            msgs.reverse().forEach(msg => {
+                box.innerHTML += `<div class="msg">
+                    <span class="sender">${msg.sender}</span>
+                    <span class="text">${msg.text}</span>
+                    <span class="del-btn" onclick="deleteAnyMessage('public_messages', '${msg.key}')">✕ حذف</span>
                 </div>`;
             });
         });
-
-        function deleteMsg(id) { db.ref('public_messages/' + id).remove(); }
-        function clearAllChat() { if(confirm('حذف الكل؟')) db.ref('public_messages').remove(); }
-        function kick(id) { if(confirm('تأكيد الطرد؟')) db.ref('attendance/' + id).remove(); }
-    </script>
-</body>
-</html>
-        const f = document.getElementById('fInp').files[0];
-        if(f) { db.ref('files').push({name: f.name}); alert("تم الرفع للأرشيف"); }
     }
 
-    // كشف الحضور والطرد
-    db.ref('attendance').on('value', s => {
-        const t = document.getElementById('attList'); t.innerHTML='';
-        s.forEach(c => {
-            t.innerHTML += `<tr><td>${c.val().name}</td><td>${c.val().time}</td>
-            <td><button class="btn-red" onclick="banStudent('${c.key}')">طرد</button></td></tr>`;
+    function sendPub() {
+        const inp = document.getElementById('pubInp');
+        const text = inp.value.trim();
+        if (!text || !currentAdmin) return;
+        db.ref('public_messages').push({
+            sender: '👨‍🏫 ' + currentAdmin.name,
+            senderId: currentAdmin.id,
+            text: text,
+            timestamp: Date.now(),
+            isAdmin: true
         });
-    });
+        inp.value = '';
+    }
 
-    function banStudent(id) { if(confirm("طرد الطالب؟")) db.ref('banned/'+id).set(true); }
-
-    // عرض الدردشات للمحاضر مع الحذف
-    db.ref('public_messages').on('value', s => {
-        const b = document.getElementById('pubAdm'); b.innerHTML='';
-        s.forEach(c => { b.innerHTML += `<div>[${c.val().sender}]: ${c.val().text} <span style="color:red; cursor:pointer" onclick="db.ref('public_messages/${c.key}').remove()"> (حذف)</span></div>`; });
-    });
-
-    db.ref('private').on('value', s => {
-        const b = document.getElementById('privAdm'); b.innerHTML='';
-        s.forEach(student => {
-            student.forEach(msg => {
-                b.innerHTML += `<div style="border-bottom:1px solid #ccc"><strong>من ${msg.val().sender}:</strong> ${msg.val().text}</div>`;
+    // ============================================================
+    // 🔒 الدردشة الخاصة
+    // ============================================================
+    function loadPrivateChat() {
+        db.ref('private_messages').on('value', snap => {
+            const box = document.getElementById('privChat');
+            box.innerHTML = '';
+            let hasMessages = false;
+            snap.forEach(student => {
+                student.forEach(msg => {
+                    hasMessages = true;
+                    const data = msg.val();
+                    box.innerHTML += `<div class="msg msg-private">
+                        <span class="sender">📩 ${data.sender}</span>
+                        <span class="text">${data.text}</span>
+                        <span class="del-btn" onclick="deleteAnyMessage('private_messages/${student.key}', '${msg.key}')">✕ حذف</span>
+                    </div>`;
+                });
             });
+            if (!hasMessages) {
+                box.innerHTML = '<div style="color:#888;padding:10px;">📭 لا توجد رسائل خاصة من الطلاب</div>';
+            }
         });
-    });
+    }
+
+    function sendPriv() {
+        const inp = document.getElementById('privInp');
+        const text = inp.value.trim();
+        if (!text || !currentAdmin) return;
+        db.ref('private_messages/admin').push({
+            sender: '👨‍🏫 ' + currentAdmin.name,
+            senderId: currentAdmin.id,
+            text: '📢 ' + text,
+            timestamp: Date.now(),
+            isAdmin: true
+        });
+        inp.value = '';
+        alert('✅ تم إرسال الرد');
+    }
+
+    // ============================================================
+    // 🗑️ حذف أي رسالة
+    // ============================================================
+    function deleteAnyMessage(path, key) {
+        if (confirm('🗑️ هل تريد حذف هذه الرسالة؟')) {
+            db.ref(path + '/' + key).remove();
+        }
+    }
+
+    function clearAllChat() {
+        if (confirm('⚠️ هل تريد حذف جميع رسائل الدردشة العامة؟')) {
+            db.ref('public_messages').remove();
+        }
+    }
+
+    // ============================================================
+    // 📍 الحضور
+    // ============================================================
+    function loadAttendance() {
+        db.ref('attendance').orderByChild('timestamp').limitToLast(50).on('value', snap => {
+            const tbody = document.getElementById('attendanceList');
+            tbody.innerHTML = '';
+            let index = 0;
+            snap.forEach(child => {
+                index++;
+                const data = child.val();
+                tbody.innerHTML += `<tr>
+                    <td>${index}</td>
+                    <td><strong>${data.name}</strong></td>
+                    <td>${child.key}</td>
+                    <td>${data.time}</td>
+                    <td>
+                        <button class="btn-kick" onclick="kickStudent('${child.key}')">🚫 طرد</button>
+                    </td>
+                </tr>`;
+            });
+            if (index === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#888;">📭 لا يوجد حضور مسجل</td></tr>';
+            }
+        });
+    }
+
+    function kickStudent(studentId) {
+        if (confirm(`⚠️ هل تريد طرد الطالب رقم ${studentId}؟`)) {
+            db.ref('banned/' + studentId).set({
+                bannedAt: new Date().toISOString(),
+                reason: 'تم الطرد من قبل المحاضر'
+            });
+            db.ref('attendance/' + studentId).remove();
+            alert(`✅ تم طرد الطالب ${studentId}`);
+        }
+    }
+
+    // ============================================================
+    // 📚 الملفات
+    // ============================================================
+    function loadFiles() {
+        db.ref('files').on('value', snap => {
+            const box = document.getElementById('archive');
+            box.innerHTML = '';
+            let count = 0;
+            snap.forEach(child => {
+                count++;
+                box.innerHTML += `<div class="file-item">
+                    <span class="file-name">📄 ${child.val().name}</span>
+                    <button class="btn-del-file" onclick="deleteFile('${child.key}')">✕ حذف</button>
+                </div>`;
+            });
+            if (count === 0) {
+                box.innerHTML = '<div style="color:#888;padding:10px;">📭 لا توجد ملفات مرفوعة</div>';
+            }
+        });
+    }
+
+    function uploadFile() {
+        const fileInput = document.getElementById('fileInput');
+        const file = fileInput.files[0];
+        if (!file) {
+            alert('⚠️ الرجاء اختيار ملف أولاً');
+            return;
+        }
+        db.ref('files').push({
+            name: file.name,
+            size: file.size,
+            uploadedAt: new Date().toISOString(),
+            uploadedBy: currentAdmin?.name || 'المحاضر'
+        });
+        alert(`✅ تم رفع الملف: ${file.name}`);
+        fileInput.value = '';
+    }
+
+    function deleteFile(key) {
+        if (confirm('🗑️ هل تريد حذف هذا الملف؟')) {
+            db.ref('files/' + key).remove();
+        }
+    }
+
+    // ============================================================
+    // 🎥 Google Meet
+    // ============================================================
+    function startMeet() {
+        // فتح Google Meet في نافذة جديدة - بدء محاضرة جديدة
+        window.open('https://meet.google.com/new', '_blank');
+    }
+
+    function joinMeet() {
+        // فتح Google Meet في نافذة جديدة - انضمام لمحاضرة
+        window.open('https://meet.google.com/new', '_blank');
+        
+        // لو عندك رابط محدد استخدميه:
+        // window.open('https://meet.google.com/abc-defg-hij', '_blank');
+    }
+
+    // ============================================================
+    // 🚪 خروج
+    // ============================================================
+    function logout() {
+        if (confirm('هل تريد تسجيل الخروج؟')) {
+            db.ref('public_messages').off();
+            db.ref('private_messages').off();
+            db.ref('attendance').off();
+            db.ref('files').off();
+            currentAdmin = null;
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+        }
+    }
+
+    console.log('👨‍🏫 منصة رواق - المحاضر جاهزة!');
+    console.log('🔑 استخدم الرقم 0000 والاسم: د. أحمد المحاضر وكلمة المرور: admin123');
+    console.log('🎥 يتم فتح Google Meet في نافذة جديدة');
 </script>
 </body>
 </html>
